@@ -53,7 +53,22 @@ function speechText(text,lang){if(lang==='ja-JP'){for(const [en,ja] of Object.en
 function statusAudio(t){$('audioStatus').textContent=t}
 function resetSpeechButton(b){if(b){b.classList.remove('playing');b.setAttribute('aria-pressed','false');b.querySelector('.speech-label').textContent='朗读';}}
 function stopSpeech(message){speechToken++;const old=activeSpeech;activeSpeech=null;resetSpeechButton(old?.button);if(synth)synth.cancel();if(message)statusAudio(message);}
-function speakParagraph(button){if(!speechOK){statusAudio('当前浏览器不支持语音朗读。请尝试 Safari 或 Chrome。');return;}if(activeSpeech?.button===button){stopSpeech('已停止。');return;}stopSpeech();const token=speechToken;const lang=button.dataset.lang;const u=new SpeechSynthesisUtterance(speechText(button.dataset.speech,lang));u.lang=lang;u.rate=Number($('speechRate').value);const voices=synth.getVoices();const target=lang.toLowerCase();const voice=voices.find(v=>v.lang.toLowerCase().replace('_','-')===target&&v.localService)||voices.find(v=>v.lang.toLowerCase().replace('_','-')===target)||voices.find(v=>v.lang.toLowerCase().startsWith(target.split('-')[0]));if(voice)u.voice=voice;activeSpeech={button,utterance:u};button.classList.add('playing');button.setAttribute('aria-pressed','true');button.querySelector('.speech-label').textContent='停止';statusAudio(lang==='ja-JP'?'正在朗读日语…':'正在朗读中文…');u.onend=()=>{if(token!==speechToken)return;resetSpeechButton(button);activeSpeech=null;statusAudio('朗读结束。')};u.onerror=e=>{if(token!==speechToken)return;resetSpeechButton(button);activeSpeech=null;statusAudio('无法播放语音，请检查设备语音设置、音量或浏览器支持。')};try{synth.speak(u)}catch(e){resetSpeechButton(button);activeSpeech=null;statusAudio('朗读启动失败，请重试。')}}
+function speakParagraph(button){
+if(!speechOK){statusAudio('当前浏览器不支持语音朗读。请在 Safari 中打开。');return;}
+if(activeSpeech?.button===button){stopSpeech('已停止。');return;}
+if(activeSpeech||synth.speaking||synth.pending){stopSpeech('已停止，请再点击一次朗读。');return;}
+const token=++speechToken;const lang=button.dataset.lang;
+const u=new SpeechSynthesisUtterance(speechText(button.dataset.speech,lang));u.lang=lang;u.rate=Number($('speechRate').value)||0.85;u.volume=1;
+const voices=synth.getVoices();const target=lang.toLowerCase();const voice=voices.find(v=>v.lang.toLowerCase().replace('_','-')===target&&v.localService)||voices.find(v=>v.lang.toLowerCase().startsWith(target.split('-')[0])&&v.localService);
+if(voice)u.voice=voice;
+activeSpeech={button,utterance:u};button.classList.add('playing');button.setAttribute('aria-pressed','true');button.querySelector('.speech-label').textContent='停止';
+statusAudio('正在启动朗读…');let started=false;
+const timer=setTimeout(()=>{if(token!==speechToken||started)return;stopSpeech('语音未启动。请检查 Safari、媒体音量和系统日语/中文语音设置，再点击朗读。');},8000);
+u.onstart=()=>{started=true;clearTimeout(timer);if(token===speechToken)statusAudio('正在朗读…');};
+u.onend=()=>{clearTimeout(timer);if(token!==speechToken)return;resetSpeechButton(button);activeSpeech=null;statusAudio('朗读结束。');};
+u.onerror=e=>{clearTimeout(timer);if(token!==speechToken)return;resetSpeechButton(button);activeSpeech=null;statusAudio('朗读失败：'+(e.error||'未知错误')+'。请在 Safari 中重试。');};
+try{if(synth.paused)synth.resume();synth.speak(u);}catch(e){clearTimeout(timer);resetSpeechButton(button);activeSpeech=null;statusAudio('朗读启动失败：'+e.message);}
+}
 function addSpeechButtons(root){if(!root)return;for(const el of root.querySelectorAll('h2,.scholar,.hint,.keywords,.jp,.cn,.ex')){if(el.closest('.study-summary')||el.querySelector('.speak'))continue;let text=el.textContent.trim();if(!text)continue;let lang=el.matches('.cn,.hint')?'zh-CN':'ja-JP';if(el.matches('.hint')&&el.closest('.flash.front')){text=el.childNodes[0]?.textContent.trim()||text;}if(el.matches('h2')){const reading=el.parentElement.querySelector('.reading')?.textContent.trim();if(reading)text=reading;}const b=document.createElement('button');b.type='button';b.className='speak';b.dataset.speech=text;b.dataset.lang=lang;b.setAttribute('aria-label',(lang==='ja-JP'?'日语':'中文')+'朗读');b.setAttribute('aria-pressed','false');b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5 6 9H3v6h3l5 4V5z"/><path d="M15 9a4 4 0 0 1 0 6m3-9a8 8 0 0 1 0 12"/></svg><span class="speech-label">朗读</span>';if(!speechOK)b.disabled=true;el.appendChild(b);}}
 const originalRenderBrowse=renderBrowse, originalRenderStudy=renderStudy;
 renderBrowse=function(){if(activeSpeech)stopSpeech('已停止。');originalRenderBrowse();addSpeechButtons($('cards'));};
