@@ -19,6 +19,18 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y open-jtalk open-jtalk-mecab-naist-jdic hts-voice-nitech-jp-atr503-m001 espeak-ng ffmpeg
+      - name: Prepare optional neural engines
+        run: |
+          if docker run -d --name study-voicevox -p 127.0.0.1:50021:50021 voicevox/voicevox_engine:cpu-latest; then
+            for i in $(seq 1 60); do
+              if curl -fsS --max-time 2 http://127.0.0.1:50021/speakers >/tmp/study-speakers.json; then touch /tmp/study-voicevox-ready; break; fi
+              sleep 2
+            done
+          fi
+          if python3 -m venv /tmp/study-piper && /tmp/study-piper/bin/pip install piper-tts && mkdir -p /tmp/study-piper-model && (cd /tmp/study-piper-model && /tmp/study-piper/bin/python -m piper.download_voices zh_CN-huayan-medium); then
+            touch /tmp/study-piper-ready
+          fi
+          true
       - name: Build audio files
         run: node scripts/build-audio.cjs
       - uses: actions/configure-pages@v5
