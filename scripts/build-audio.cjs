@@ -13,7 +13,7 @@ const audioKey=(text,lang)=>{let h=2166136261;for(const ch of lang+'|'+text){h=M
 const out='_site';fs.mkdirSync(out+'/audio',{recursive:true});
 const entries=new Map();
 for(const item of ctx.data){
-  for(const [value,lang] of [[item.read||item.jp,'ja-JP'],[item.full||item.sch,'ja-JP'],[item.keyJP||item.key,'ja-JP'],[item.answer,'ja-JP'],[item.example,'ja-JP'],[item.hint,'zh-CN'],[item.meaning,'zh-CN'],[item.excn,'zh-CN'],[item.story,'zh-CN'],[item.note,'zh-CN'],[item.topic,'ja-JP'],[item.scenario,'ja-JP'],[item.question,'ja-JP'],[item.outline,'zh-CN'],[item.essay,'ja-JP']]){
+  for(const [value,lang] of [[item.read||item.jp,'ja-JP'],[item.full||item.sch,'ja-JP'],[item.keyJP||item.key,'ja-JP'],[item.answer,'ja-JP'],[item.example,'ja-JP'],[item.hint,'zh-CN'],[item.meaning,'zh-CN'],[item.excn,'zh-CN'],[item.story,'zh-CN'],[item.note,'zh-CN'],[item.topic,'ja-JP'],[item.scenario,'ja-JP'],[item.question,'ja-JP'],[item.outline,'zh-CN'],[item.essay,'ja-JP'],[item.sleepAnalysis,'zh-CN']]){
     if(!value||!value.trim())continue;
     const text=value.trim(), key=audioKey(text,lang);
     if(entries.has(key)&&entries.get(key).text!==text)throw Error('Audio hash collision');
